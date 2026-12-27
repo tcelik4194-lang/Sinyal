@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 // Dosya değişince açık sayfa kendini yeniler: 30 sn'de bir gizli çerçevede dosyanın sürümüne bakılır
-const SURUM='2026-12-27-1731';
+const SURUM='2026-12-27-2240';
 if(location.hash==='#surum'){parent.postMessage({surum:SURUM},'*');window.stop()}
 else{
   // yenilenirken ve yenilendikten sonra üstte yazı gösterilir
@@ -72,8 +72,7 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,#8b5cf6,#ff6fd
 th{color:#ff8bd8;font-size:12.5px;text-transform:uppercase;letter-spacing:.6px}
 h3{font-size:16px}
 </style>
-<style>button[data-tg],#ayarac,#ozel,#ozsil{display:none!important}
-@media(max-width:600px){body{font-size:14px}main{padding-left:8px;padding-right:8px}button{margin-bottom:6px}}</style>
+<style>@media(max-width:600px){body{font-size:14px}main{padding-left:8px;padding-right:8px}button{margin-bottom:6px}#ayarlar input{width:100%}}</style>
 <body>
 <main>
 <button id="reload" style="float:right">Yenile</button><button id="ayarac" style="float:right;margin-right:8px">⚙️ Ayarlar</button><h1>Trend Kırılım Sistemi</h1>
@@ -633,10 +632,10 @@ for(const i of ['fee','tgt','tgc']){
   try{const v=localStorage.getItem('tvr-'+i);if(v!==null)$(i).value=v}catch(e){}
   $(i).addEventListener('change',()=>{try{localStorage.setItem('tvr-'+i,$(i).value)}catch(e){}});
 }
-const TGTOKEN=''; // telefon sürümü: bot şifresi yok, kanala mesaj gönderilmez
+const TGTOKEN=''; // telefon sürümü: şifre dosyada yok, ⚙️ Ayarlar’a elle yazılır ve sadece bu cihazda saklanır
 try{if(localStorage.getItem('tvr-tgt')===null)localStorage.setItem('tvr-tgt',TGTOKEN)}catch(e){}
 $('tgt').value=$('tgt').value||(()=>{try{return localStorage.getItem('tvr-tgt')||''}catch(e){return TGTOKEN}})();
-$('tgt').value='';
+if(!($('tgt').value||'').trim()||!tgChat())$('ayarlar').hidden=false; // ayar eksikse kutular açık gelsin
 // Chat ID boşsa: botuna “sinyal” yazan özel sohbetten kendiliğinden alınır
 async function tgBagla(){
   const yaz=t=>{$('tgdurum').textContent=t};
