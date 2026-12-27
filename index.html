@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 // Dosya değişince açık sayfa kendini yeniler: 30 sn'de bir gizli çerçevede dosyanın sürümüne bakılır
-const SURUM='2026-12-27-2240';
+const SURUM='2026-12-27-2258';
 if(location.hash==='#surum'){parent.postMessage({surum:SURUM},'*');window.stop()}
 else{
   // yenilenirken ve yenilendikten sonra üstte yazı gösterilir
@@ -1510,6 +1510,7 @@ function magmaSil(){
   Promise.all(silinen.filter(r=>r.tgm&&r.tgm.id).map(r=>fetch(`https://api.telegram.org/bot${token}/deleteMessage`,{method:'POST',body:new URLSearchParams({chat_id:chat,message_id:r.tgm.id})}).then(x=>x.json()).then(j=>j.ok).catch(()=>false)))
     .then(o=>yaz(!o.length?'MAGMA short silindi (kanala gönderilmemiş görünüyor).':o.every(Boolean)?'MAGMA short siteden ve kanaldan silindi.':'MAGMA short siteden silindi ama kanaldan silinemedi, mesajı elle sil.'));
 }
+magmaSil();
 try{if(!localStorage.getItem('tvr-reset-gi')){localStorage.setItem(KEY,'[]');mem=[];localStorage.setItem('tvr-reset-gi','1')}}catch(e){}
 // Kural 27.12'de değişti: o günün eski kayıtları silinmez, karşılaştırma için ayrı bölümde durur
 {const a=load();let n=0;a.forEach(r=>{if(r.kind==='gi'&&r.rule==='obha'&&r.until===Date.UTC(2026,11,28)&&!r.eski){r.eski=true;r.del=false;if(r.st==='silindi')delete r.st;n++}});if(n)store(a)}
