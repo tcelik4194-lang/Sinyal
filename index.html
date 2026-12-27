@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>
 // Dosya değişince açık sayfa kendini yeniler: 30 sn'de bir gizli çerçevede dosyanın sürümüne bakılır
-const SURUM='2026-12-27-2310';
+const SURUM='2026-12-27-2325';
 if(location.hash==='#surum'){parent.postMessage({surum:SURUM},'*');window.stop()}
 else{
   // yenilenirken ve yenilendikten sonra üstte yazı gösterilir
@@ -90,7 +90,7 @@ h3{font-size:16px}
 <div class="box tw"><b>LONG: 4 saatlik OB + direnç + haftalık R1 + hacim 2 kat · SHORT: long veren coinde dönüş (yeşil mumun yarısı)</b><br><small>Long: aynı 4 saatlik mumda OB, direnç ve haftalık R1 mum gövdesiyle geçilmeli (fitil sayılmaz), hacim en az 2 kat. Short: long veren coinde fiyat, son yeşil 4 saatlik mumun yarısının altına inince ve o anki 4 saatlik mum kırmızıyken (kapanış beklenmez). İşlem TP’lerde ya da %3 stopta kapanır; saatle kapanış yok. Bu kural testte kanıtlanmadı: parasız izle.</small></div>
 <div id="eski"></div>
 </div>
-<div class="box"><button id="go">🔔 Ses ve bildirim</button> <button id="csv">Sonuçları indir</button> <span id="stat"></span></div>
+<div class="box"><button id="go">🔔 Ses ve bildirim</button> <button id="karart">🌙 Karanlık ekran</button> <button id="csv">Sonuçları indir</button> <span id="stat"></span></div>
 <div class="box"><span id="srstat">Tarama başlıyor…</span><div style="display:flex;align-items:center;gap:10px;margin-top:8px"><progress id="srbar" max="100" value="0" style="flex:1;height:12px;accent-color:#26a69a"></progress><b id="sryuzde" style="min-width:170px;text-align:right">%0</b></div></div>
 <div class="box" id="chartbox" hidden><b id="ct"></b> <button id="cx">Kapat</button><div id="cinfo"></div><canvas id="cv" style="width:100%;height:420px;display:block"></canvas></div>
 <div class="box" id="log"></div>
@@ -620,6 +620,18 @@ $('cx').onclick=()=>{$('chartbox').hidden=true};
 
 const wake=()=>{try{navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
+// Karanlık ekran: telefon kilitlenmeden simsiyah görünür, tarama sürer; iki kez dokununca kapanır
+$('karart').onclick=()=>{
+  if($('karanlik'))return;
+  const d=document.createElement('div');d.id='karanlik';
+  d.style.cssText='position:fixed;inset:0;z-index:998;background:#000;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;cursor:pointer';
+  const y=document.createElement('div');y.textContent='Geri dönmek için iki kez dokun. Güç tuşuna basma.';y.style.cssText='color:#777;font:15px system-ui,sans-serif;text-align:center;padding:24px;transition:opacity 1s';
+  d.appendChild(y);document.body.appendChild(d);setTimeout(()=>{y.style.opacity=0},4000);
+  try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+  wake();
+  let son=0;
+  d.addEventListener('pointerup',()=>{const t=Date.now();if(t-son<500){d.remove();try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}}son=t});
+};
 async function watch(){
   if(!location.protocol.startsWith('http'))return;
   let old;
