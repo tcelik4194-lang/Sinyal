@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <script>
 // Dosya değişince açık sayfa kendini yeniler: 30 sn'de bir gizli çerçevede dosyanın sürümüne bakılır
-const SURUM='2026-12-27-2258';
+const SURUM='2026-12-27-2310';
 if(location.hash==='#surum'){parent.postMessage({surum:SURUM},'*');window.stop()}
 else{
   // yenilenirken ve yenilendikten sonra üstte yazı gösterilir
   const bant=(yazi,sure)=>{const d=document.createElement('div');d.textContent=yazi;d.style.cssText='position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 26px;border-radius:12px;background:linear-gradient(90deg,#ff4fb8,#8b5cf6);color:#fff;font:700 17px system-ui,sans-serif;box-shadow:0 6px 30px rgba(0,0,0,.45);white-space:nowrap';document.body.appendChild(d);if(sure)setTimeout(()=>d.remove(),sure)};
   let yenileniyor=false;
-  var yenile=()=>{if(yenileniyor)return;yenileniyor=true;bant('🔄 Site yenileniyor…');try{sessionStorage.setItem('tvr-yenilendi','1')}catch(e){}setTimeout(()=>location.reload(),2500)};
+  var yenile=v=>{if(yenileniyor)return;yenileniyor=true;bant('🔄 Site yenileniyor…');try{sessionStorage.setItem('tvr-yenilendi','1')}catch(e){}setTimeout(()=>{if(location.protocol.startsWith('http'))location.replace(location.pathname+'?v='+encodeURIComponent(v||Date.now()));else location.reload()},2500)};
   addEventListener('DOMContentLoaded',()=>{try{if(sessionStorage.getItem('tvr-yenilendi')){sessionStorage.removeItem('tvr-yenilendi');bant('✅ Site yenilendi · '+new Date().toLocaleTimeString('tr-TR'),8000)}}catch(e){}});
-  addEventListener('message',e=>{const v=e.data&&e.data.surum;if(v&&v!==SURUM)yenile()});
-  setInterval(()=>{const f=document.createElement('iframe');f.hidden=true;f.src=location.href.split('#')[0]+'#surum';(document.body||document.documentElement).appendChild(f);setTimeout(()=>f.remove(),15000)},30000);
+  addEventListener('message',e=>{const v=e.data&&e.data.surum;if(v&&v!==SURUM)yenile(v)});
+  setInterval(()=>{const f=document.createElement('iframe');f.hidden=true;f.src=(location.protocol.startsWith('http')?location.pathname+'?t='+Date.now():location.href.split('#')[0])+'#surum';(document.body||document.documentElement).appendChild(f);setTimeout(()=>f.remove(),15000)},30000);
 }
 </script>
 
@@ -1029,7 +1029,8 @@ async function tpScan(){ // TP'si olmayan kayıtlar (sonradan bulunanlar, eski s
   }
 }
 // SHORT: long sinyali veren coinde fiyat, son kapanmış yeşil 4 saatlik mumun gövde yarısının altına inince ve o anki 4 saatlik mum kırmızıyken. Kapanış beklenmez.
-const SHORTSURE=864e5; // long sinyalinden sonra short aranan süre
+// Short için saat sınırı yok. Bu andan önceki geçmiş tetikler eski 24 saat kuralıyla sayılır ki listeye geçmiş kayıt yığılmasın
+const SINIRSIZ=Date.parse('2026-12-27T20:06:00Z');
 // K: long’un sinyal mumundan başlayan 4 saatlik mumlar. j. mumdan önceki son yeşil mumun yarısı (son short’tan eskiyse sayılmaz)
 function yari(K,j,son){for(let i=j-1;i>=0;i--)if(K[i].c>K[i].o)return K[i].t>=son?(K[i].o+K[i].c)/2:0;return 0}
 async function donusScan(){
@@ -1037,7 +1038,7 @@ async function donusScan(){
   for(;;){
     try{
       const slot=Math.floor(Date.now()/H4)*H4;
-      const longs=load().filter(visible).filter(r=>r.kind==='gi'&&r.rule==='obpv'&&r.d>0&&!r.eski&&!fitil(r)&&Date.now()<r.at+SHORTSURE&&slot>=Math.floor(r.at/H4)*H4+H4);
+      const longs=load().filter(visible).filter(r=>r.kind==='gi'&&r.rule==='obpv'&&r.d>0&&!r.eski&&!fitil(r)&&slot>=Math.floor(r.at/H4)*H4+H4).filter((r,_,a)=>!a.some(x=>x.sym===r.sym&&x.at>r.at)); // coin başına son long
       const price=longs.length?Object.fromEntries((await get('fapi/v1/ticker/price')).map(x=>[x.symbol,+x.price])):{};
       for(const o of longs){
         const onceki=load().filter(r=>r.rule==='obk3'&&r.sym===o.sym&&r.at>o.at);
@@ -1046,13 +1047,13 @@ async function donusScan(){
         try{
           let b=bak[o.key];
           if(!b||b.slot!==slot||b.son!==son){ // program bakmadan önce olmuş dönüş var mı
-            const ilk=Math.floor(o.at/H4)*H4,K=(await get(`fapi/v1/klines?symbol=${o.sym}&interval=4h&startTime=${ilk}&limit=8`)).map(toBar);
+            const ilk=Math.floor(o.at/H4)*H4,K=(await get(`fapi/v1/klines?symbol=${o.sym}&interval=4h&startTime=${Math.max(ilk,slot-41*H4)}&limit=42`)).map(toBar);
             let oldu=false;
-            for(let j=1;j<K.length&&K[j].t<o.at+SHORTSURE&&!oldu;j++){
+            for(let j=1;j<K.length&&!oldu;j++){
               const y=yari(K,j,son);
               const ac=K[j].o,esik=Math.min(y,ac),kirmizi=m=>m.l<=y&&m.l<ac; // o anki 4s mum da kırmızı olmalı
               if(!y||K[j].t<=son||!kirmizi(K[j]))continue;
-              const M=(await get(`fapi/v1/klines?symbol=${o.sym}&interval=1m&startTime=${K[j].t}&limit=240`)).map(toBar),kes=+localStorage.getItem('tvr-kes-'+o.sym)||0,m=M.find(x=>x.t>=kes&&kirmizi(x));
+              const M=(await get(`fapi/v1/klines?symbol=${o.sym}&interval=1m&startTime=${K[j].t}&limit=240`)).map(toBar),kes=+localStorage.getItem('tvr-kes-'+o.sym)||0,m=M.find(x=>x.t>=kes&&(x.t<o.at+864e5||x.t>=SINIRSIZ)&&kirmizi(x));
               if(m){await shortAc(o,m.t,Math.min(esik,m.o),p);oldu=true}
             }
             const j=K.findIndex(m=>m.t===slot);
